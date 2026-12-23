@@ -1,0 +1,2234 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <title>つわりレーダー</title>
+
+  <!-- OGPメタタグ -->
+  <meta name="description" content="6種類のつわりの重さを0〜10の数値で可視化し、6角形レーダーチャートやパートナーへの状態共有メッセージを自動作成できるWebアプリです。">
+  <meta property="og:title" content="つわりレーダー">
+  <meta property="og:description" content="6種類のつわりの重さを0〜10で入力するだけ。6角形チャートとパートナーへの状態共有メッセージを作成できます。">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:site_name" content="つわりレーダー">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="つわりレーダー">
+  <meta name="twitter:description" content="6種類のつわりの重さを0〜10で入力するだけ。6角形チャートとパートナーへの状態共有メッセージを作成できます。">
+
+  <!-- ファビコン（SVGインライン） -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 56,18 56,46 32,60 8,46 8,18' fill='%23FDECEC' stroke='%23E88D8D' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M32 45 C32 45 19 36 19 27 C19 22.5 22.5 19.5 26.5 19.5 C29 19.5 31 21 32 22.8 C33 21 35 19.5 37.5 19.5 C41.5 19.5 45 22.5 45 27 C45 36 32 45 32 45 Z' fill='%23E88D8D'/%3E%3C/svg%3E">
+
+  <!-- Google Fonts（使用ウェイト 400 / 700 のみ） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --cream: #FFFDF9;
+      --white: #FFFFFF;
+      --softborder: #F0E3DD;
+      --coral-light: #FDECEC;
+      --coral: #E88D8D;
+      --coral-dark: #D46A6A;
+      --lavender-light: #F3EFFA;
+      --lavender-dark: #7560A3;
+      --sage: #7EB89E;
+      --sage-dark: #4A8269;
+      --warmbrown-light: #8A756A;
+      --warmbrown: #5A463B;
+      --warmbrown-dark: #43332B;
+      --font-maru: "Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
+      --font-sans: "M PLUS Rounded 1c", "Zen Maru Gothic", "Hiragino Sans", sans-serif;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body, h1, h2, p {
+      margin: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      padding-bottom: 2rem;
+      background-color: var(--cream);
+      color: var(--warmbrown);
+      font-family: var(--font-maru);
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body ::selection {
+      background-color: var(--coral-light);
+      color: var(--warmbrown-dark);
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      z-index: 50;
+      max-width: 92vw;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .toast-hidden {
+      opacity: 0;
+      transform: translate(-50%, 16px) scale(0.95);
+    }
+
+    .toast-visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    .toast-inner {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.25rem;
+      border-radius: 9999px;
+      background-color: var(--warmbrown-dark);
+      color: var(--white);
+      box-shadow: var(--shadow-xl);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .toast-icon {
+      flex-shrink: 0;
+    }
+
+    .toast-text {
+      line-height: 1.375;
+    }
+
+    /* モーダル共通 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .delete-modal-overlay {
+      padding: 1rem;
+      background-color: rgba(67, 51, 43, 0.4);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+
+    .delete-modal-card {
+      width: 100%;
+      max-width: 24rem;
+      padding: 1.5rem;
+      border-radius: 1.5rem;
+      border: 1px solid var(--softborder);
+      background-color: var(--white);
+      box-shadow: var(--shadow-xl);
+    }
+
+    .delete-modal-copy {
+      text-align: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .delete-modal-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--warmbrown-dark);
+      margin-bottom: 0.5rem;
+    }
+
+    .delete-modal-desc {
+      font-size: 0.75rem;
+      line-height: 1.625;
+      color: var(--warmbrown-light);
+    }
+
+    .delete-modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .btn-modal-cancel,
+    .btn-modal-confirm {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border-radius: 1rem;
+      font-size: 0.875rem;
+      font-weight: 700;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-modal-cancel {
+      border: 1px solid var(--softborder);
+      background-color: var(--cream);
+      color: var(--warmbrown);
+    }
+
+    .btn-modal-cancel:hover {
+      background-color: rgba(240, 227, 221, 0.4);
+    }
+
+    .btn-modal-confirm {
+      background-color: var(--coral);
+      color: var(--white);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-modal-confirm:hover {
+      background-color: var(--coral-dark);
+    }
+
+    .btn-modal-cancel:active,
+    .btn-modal-confirm:active {
+      transform: scale(0.95);
+    }
+
+    /* スクリーンショット用モーダル */
+    .screenshot-modal-overlay {
+      padding: 0.5rem;
+      background-color: var(--cream);
+    }
+
+    .screenshot-close-btn {
+      position: fixed;
+      top: 0.75rem;
+      right: 0.75rem;
+      z-index: 20;
+      width: 2.25rem;
+      height: 2.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      border: 1px solid var(--softborder);
+      background-color: rgba(255, 255, 255, 0.9);
+      color: var(--warmbrown-light);
+      font-size: 1rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .screenshot-close-btn:hover {
+      background-color: var(--coral-light);
+      color: var(--warmbrown-dark);
+    }
+
+    .screenshot-frame {
+      width: 100%;
+      max-width: 36rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .screenshot-img {
+      display: block;
+      max-width: 100%;
+      max-height: 92vh;
+      object-fit: contain;
+    }
+
+    /* ヘッダー・レイアウト */
+    .app-header {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 1.75rem 1rem 1.25rem;
+      text-align: center;
+    }
+
+    .app-title {
+      font-size: 1.875rem;
+      line-height: 2.25rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--warmbrown-dark);
+    }
+
+    .app-main {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 0 0.75rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .panel-card {
+      background-color: var(--white);
+      border-radius: 1.5rem;
+      border: 1px solid var(--softborder);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* 左カラム：レベル入力パネル */
+    .input-panel {
+      padding: 1rem;
+    }
+
+    .input-panel-header {
+      border-bottom: 1px solid var(--softborder);
+      padding-bottom: 0.875rem;
+      margin-bottom: 1rem;
+    }
+
+    .input-panel-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.625rem;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      line-height: 1.5rem;
+      font-weight: 700;
+      color: var(--warmbrown-dark);
+    }
+
+    .btn-reset {
+      flex-shrink: 0;
+      padding: 0.5rem 0.875rem;
+      border-radius: 9999px;
+      border: 1px solid var(--softborder);
+      background-color: var(--cream);
+      color: var(--warmbrown);
+      font-size: 0.75rem;
+      font-weight: 700;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-reset:hover {
+      background-color: rgba(253, 236, 236, 0.7);
+      color: var(--coral-dark);
+    }
+
+    .btn-reset:active {
+      transform: scale(0.95);
+    }
+
+    .input-panel-hint {
+      font-size: 0.75rem;
+      color: var(--warmbrown-light);
+    }
+
+    .symptom-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.875rem;
+    }
+
+    .symptom-card {
+      background-color: var(--cream);
+      border-radius: 1rem;
+      border: 1px solid var(--softborder);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+    }
+
+    .symptom-head {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .symptom-icon {
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .symptom-name {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--warmbrown-dark);
+    }
+
+    .symptom-desc {
+      font-size: 0.75rem;
+      line-height: 1.625;
+      color: var(--warmbrown-light);
+    }
+
+    .symptom-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      padding-top: 0.25rem;
+    }
+
+    .stepper-group {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      flex-shrink: 0;
+    }
+
+    .step-btn {
+      width: 2.25rem;
+      height: 2.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.75rem;
+      border: 1px solid var(--softborder);
+      background-color: var(--white);
+      color: var(--warmbrown-dark);
+      font-size: 1.125rem;
+      font-weight: 700;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .step-btn:hover {
+      background-color: var(--coral-light);
+    }
+
+    .step-btn:active {
+      transform: scale(0.95);
+    }
+
+    .score-number-input {
+      width: 3.5rem;
+      height: 2.5rem;
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--coral-dark);
+      background-color: var(--white);
+      border: 2px solid rgba(232, 141, 141, 0.4);
+      border-radius: 0.75rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .score-number-input:focus {
+      border-color: var(--coral);
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .slider-scale-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--warmbrown-light);
+      text-align: center;
+    }
+
+    .slider-scale-min {
+      width: 0.75rem;
+    }
+
+    .slider-scale-max {
+      width: 1rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--softborder);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--coral);
+      border: 3px solid var(--white);
+      box-shadow: 0 2px 6px rgba(90, 70, 59, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.2s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.16);
+      background: var(--coral-dark);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--coral);
+      border: 3px solid var(--white);
+      box-shadow: 0 2px 6px rgba(90, 70, 59, 0.25);
+      cursor: pointer;
+    }
+
+    /* 症状メモ欄 */
+    .memo-block {
+      padding-top: 0.5rem;
+      border-top: 1px solid rgba(240, 227, 221, 0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+    }
+
+    .memo-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--warmbrown);
+    }
+
+    .memo-input {
+      width: 100%;
+      padding: 0.625rem 0.875rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--softborder);
+      background-color: var(--white);
+      color: var(--warmbrown-dark);
+      font-size: 0.75rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .memo-input::placeholder {
+      color: rgba(138, 117, 106, 0.6);
+    }
+
+    .memo-input:focus {
+      border-color: var(--coral);
+    }
+
+    /* 保存エリア */
+    .save-area {
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--softborder);
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 0.875rem 1.25rem;
+      border-radius: 1rem;
+      color: var(--white);
+      font-size: 0.875rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-save {
+      background-color: var(--sage);
+    }
+
+    .btn-save:hover {
+      background-color: var(--sage-dark);
+    }
+
+    .btn-screenshot {
+      background-color: var(--warmbrown);
+    }
+
+    .btn-screenshot:hover {
+      background-color: var(--warmbrown-dark);
+    }
+
+    .btn-copy {
+      padding-left: 1rem;
+      padding-right: 1rem;
+      background-color: var(--coral);
+    }
+
+    .btn-copy:hover {
+      background-color: var(--coral-dark);
+    }
+
+    .saved-status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 0.875rem;
+      border-radius: 1rem;
+      border: 1px solid rgba(155, 135, 196, 0.3);
+      background-color: rgba(243, 239, 250, 0.7);
+      font-size: 0.75rem;
+    }
+
+    .saved-status-text {
+      color: var(--lavender-dark);
+      font-weight: 700;
+    }
+
+    .btn-delete-saved {
+      flex-shrink: 0;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--warmbrown-light);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      transition: color 0.15s ease;
+    }
+
+    .btn-delete-saved:hover {
+      color: var(--coral-dark);
+    }
+
+    /* レーダーチャートカード */
+    .chart-panel {
+      padding: 1rem 0.25rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0 0.5rem;
+    }
+
+    .legend-pill-current {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      background-color: var(--coral-light);
+      border: 1px solid rgba(232, 141, 141, 0.3);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--coral-dark);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 0.625rem;
+      height: 0.625rem;
+      border-radius: 9999px;
+      background-color: var(--coral);
+    }
+
+    .compare-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      background-color: var(--lavender-light);
+      border: 1px solid rgba(155, 135, 196, 0.4);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--lavender-dark);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .compare-checkbox {
+      width: 0.875rem;
+      height: 0.875rem;
+      accent-color: var(--lavender-dark);
+      cursor: pointer;
+    }
+
+    .legend-dash {
+      display: inline-block;
+      width: 0.75rem;
+      border-top: 2px dashed var(--lavender-dark);
+    }
+
+    .chart-canvas-wrap {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      aspect-ratio: 1 / 1;
+      position: relative;
+    }
+
+    #radarChartCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: manipulation;
+    }
+
+    /* チャートホバー／タッチツールチップ */
+    .chart-tooltip {
+      position: absolute;
+      z-index: 10;
+      pointer-events: none;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.75rem;
+      background-color: var(--warmbrown-dark);
+      color: var(--white);
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      line-height: 1.45;
+      white-space: nowrap;
+      box-shadow: var(--shadow-xl);
+      transform: translate(-50%, -115%);
+    }
+
+    .chart-tooltip-title {
+      font-family: var(--font-maru);
+      font-weight: 700;
+      margin-bottom: 0.125rem;
+    }
+
+    .chart-tooltip-line {
+      font-size: 0.75rem;
+    }
+
+    /* 判定・スコアカード */
+    .result-panel {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .score-block {
+      border-bottom: 1px solid var(--softborder);
+      padding-bottom: 0.875rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .score-value-row {
+      display: flex;
+      justify-content: center;
+      align-items: baseline;
+      gap: 0.375rem;
+    }
+
+    .total-score-text {
+      font-size: 2.25rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--coral-dark);
+    }
+
+    .total-score-max {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--warmbrown-light);
+    }
+
+    .score-diff-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    .score-diff-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background-color: var(--lavender-light);
+      color: var(--lavender-dark);
+      border: 1px solid rgba(155, 135, 196, 0.3);
+    }
+
+    .status-badge-wrap {
+      text-align: center;
+    }
+
+    .status-level-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.875rem 1.5rem;
+      border-radius: 1rem;
+      border: 2px solid transparent;
+      font-size: 1.25rem;
+      line-height: 1.75rem;
+      font-weight: 700;
+      letter-spacing: 0.025em;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .advice-box {
+      padding: 1rem;
+      border-radius: 1rem;
+      border: 1px solid var(--softborder);
+      background-color: var(--cream);
+    }
+
+    .advice-text {
+      font-size: 0.75rem;
+      line-height: 1.625;
+      color: var(--warmbrown);
+      text-align: center;
+    }
+
+    /* パートナー共有カード */
+    .share-panel {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.875rem;
+    }
+
+    .share-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .share-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--coral-dark);
+      background-color: var(--coral-light);
+      padding: 0.25rem 0.625rem;
+      border-radius: 9999px;
+    }
+
+    .share-textarea {
+      display: block;
+      width: 100%;
+      padding: 1rem;
+      border-radius: 1rem;
+      border: 1px solid var(--softborder);
+      background-color: var(--cream);
+      color: var(--warmbrown-dark);
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      line-height: 1.625;
+      resize: none;
+      outline: none;
+    }
+
+    /* レスポンシブ（sm: 640px〜 / lg: 1024px〜） */
+    @media (min-width: 640px) {
+      .toast-inner {
+        font-size: 0.875rem;
+      }
+
+      .delete-modal-desc {
+        font-size: 0.875rem;
+      }
+
+      .app-title {
+        font-size: 2.25rem;
+        line-height: 2.5rem;
+      }
+
+      .app-main {
+        padding: 0 1rem;
+      }
+
+      .input-panel {
+        padding: 1.5rem;
+      }
+
+      .section-title {
+        font-size: 1.125rem;
+        line-height: 1.75rem;
+      }
+
+      .symptom-name {
+        font-size: 1rem;
+      }
+
+      .symptom-controls {
+        flex-wrap: nowrap;
+      }
+
+      .memo-input {
+        font-size: 0.875rem;
+      }
+
+      .chart-panel {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+      }
+
+      .result-panel,
+      .share-panel {
+        padding: 1.5rem;
+      }
+
+      .total-score-text {
+        font-size: 3rem;
+      }
+
+      .total-score-max {
+        font-size: 1.125rem;
+      }
+
+      .status-level-badge {
+        width: auto;
+        font-size: 1.5rem;
+        line-height: 2rem;
+      }
+
+      .advice-text,
+      .share-textarea {
+        font-size: 0.875rem;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .app-main {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+      }
+
+      .right-column {
+        gap: 1.5rem;
+      }
+    }
+
+    .app-footer {
+      max-width: 72rem;
+      margin: 1.5rem auto 0;
+      padding: 0 1rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #767676;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast toast-hidden" role="status" aria-live="polite">
+    <div class="toast-inner">
+      <span id="toast-icon" class="toast-icon"></span>
+      <span id="toast-text" class="toast-text"></span>
+    </div>
+  </div>
+
+  <!-- 保存記録消去の確認モーダル -->
+  <div id="delete-confirm-modal" class="modal-overlay delete-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="delete-confirm-title">
+    <div class="delete-modal-card">
+      <div class="delete-modal-copy">
+        <h2 id="delete-confirm-title" class="delete-modal-title">保存記録を消しますか？</h2>
+        <p class="delete-modal-desc">
+          保存されている前回の記録を削除します。今画面に表示されている数値やメモはそのまま残ります。
+        </p>
+      </div>
+      <div class="delete-modal-actions">
+        <button type="button" id="cancel-delete-btn" class="btn-modal-cancel">キャンセル</button>
+        <button type="button" id="confirm-delete-btn" class="btn-modal-confirm">消去する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- スクリーンショット用カルテ画像モーダル（完全不透明クリーム色 #FFFDF9） -->
+  <div id="screenshot-modal" class="modal-overlay screenshot-modal-overlay hidden" role="dialog" aria-modal="true" aria-label="スクリーンショット用カルテ画像">
+    <button type="button" id="close-screenshot-btn" class="screenshot-close-btn" aria-label="閉じる">✕</button>
+    <div class="screenshot-frame">
+      <img id="screenshot-card-img" alt="つわりレーダー" class="screenshot-img">
+    </div>
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="app-header">
+    <h1 class="app-title">つわりレーダー</h1>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="app-main">
+
+    <!-- 左カラム：レベル入力パネル（JSで6項目を安全に動的生成） -->
+    <section class="panel-card input-panel">
+      <div class="input-panel-header">
+        <div class="input-panel-title-row">
+          <h2 class="section-title">レベル入力（0〜10）</h2>
+          <button type="button" id="reset-all-btn" class="btn-reset">すべて0にリセット</button>
+        </div>
+        <p class="input-panel-hint">数字の直接入力・−/＋ボタン・スライダー</p>
+      </div>
+
+      <div id="symptom-cards-container" class="symptom-list"></div>
+
+      <!-- 保存ボタン＆保存ステータスエリア -->
+      <div class="save-area">
+        <button type="button" id="save-record-btn" class="btn-primary btn-save">
+          <span>💾</span>
+          <span>現在の記録を保存</span>
+        </button>
+
+        <div id="saved-status-bar" class="saved-status-bar hidden">
+          <span id="saved-status-text" class="saved-status-text"></span>
+          <button type="button" id="open-delete-modal-btn" class="btn-delete-saved">保存記録を消す</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右カラム：チャート ＋ 判定・スコア ＋ パートナー共有 -->
+    <div class="right-column">
+
+      <!-- レーダーチャートカード（完全自己完結型ネイティブCanvas 2D） -->
+      <section class="panel-card chart-panel">
+        <div class="chart-legend">
+          <div class="legend-pill-current">
+            <span class="legend-dot"></span>
+            <span>今回</span>
+          </div>
+
+          <label id="compare-toggle-wrapper" class="compare-toggle hidden">
+            <input type="checkbox" id="compare-toggle-checkbox" class="compare-checkbox" checked>
+            <span class="legend-dash"></span>
+            <span>前回の保存記録</span>
+          </label>
+        </div>
+
+        <div class="chart-canvas-wrap" id="radar-chart-wrap">
+          <canvas id="radarChartCanvas" aria-label="6種類のつわりレーダーチャート"></canvas>
+          <div id="chart-tooltip" class="chart-tooltip hidden" role="tooltip">
+            <div id="chart-tooltip-title" class="chart-tooltip-title"></div>
+            <div id="chart-tooltip-current" class="chart-tooltip-line"></div>
+            <div id="chart-tooltip-saved" class="chart-tooltip-line hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 判定・スコアカード -->
+      <section class="panel-card result-panel">
+        <div class="status-badge-wrap">
+          <div id="status-level-badge" class="status-level-badge"></div>
+        </div>
+
+        <div id="score-diff-badge-wrap" class="score-diff-wrap hidden">
+          <span id="score-diff-badge" class="score-diff-badge"></span>
+        </div>
+
+        <div class="advice-box">
+          <p id="status-advice-text" class="advice-text"></p>
+        </div>
+
+        <button type="button" id="open-screenshot-btn" class="btn-primary btn-screenshot">
+          <span>📱</span>
+          <span>スクリーンショット用画像を表示</span>
+        </button>
+      </section>
+
+      <!-- パートナーへの状態共有カード -->
+      <section class="panel-card share-panel">
+        <div class="share-header">
+          <h2 class="section-title">パートナーへの状態共有</h2>
+          <span class="share-tag">自動作成</span>
+        </div>
+
+        <textarea id="partner-share-textarea" rows="10" readonly class="share-textarea"></textarea>
+
+        <button type="button" id="copy-msg-btn" class="btn-primary btn-copy">
+          <span id="copy-btn-icon">📋</span>
+          <span id="copy-btn-label">メッセージをコピー</span>
+        </button>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <p>※コミュニケーションツールです。医療目的ではありません。</p>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================
+      // 1. 定数・6項目定義・8段階判定テーブル（案B-2：重い順に判定）
+      // =========================================================
+      const THEME = {
+        cream: '#FFFDF9',
+        white: '#FFFFFF',
+        softborder: '#F0E3DD',
+        gridLine: '#EFE3DE',
+        coral: '#E88D8D',
+        coralDark: '#D46A6A',
+        coralFillChart: 'rgba(232, 141, 141, 0.30)',
+        coralFillCard: 'rgba(232, 141, 141, 0.32)',
+        lavender: '#9B87C4',
+        lavenderDark: '#7560A3',
+        lavenderFillChart: 'rgba(155, 135, 196, 0.12)',
+        lavenderFillCard: 'rgba(155, 135, 196, 0.14)',
+        warmbrownLight: '#8A756A',
+        warmbrown: '#5A463B',
+        warmbrownDark: '#43332B',
+        tickMuted: '#9E8B81'
+      };
+
+      const FONT_MARU = '"Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif';
+      const FONT_EMOJI = '"Zen Maru Gothic", "M PLUS Rounded 1c", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+
+      const SYMPTOMS = [
+        {
+          id: 'nausea',
+          icon: '🌪️',
+          name: '吐きつわり',
+          description: '胃のムカムカ・吐き気・嘔吐のつらさ',
+          labelWide: ['🌪️', '吐きつわり'],
+          labelNarrow: ['🌪️', '吐きつわり']
+        },
+        {
+          id: 'eat',
+          icon: '🍋',
+          name: '食べづわり',
+          description: '空腹になると気持ち悪くなる',
+          labelWide: ['🍋', '食べづわり'],
+          labelNarrow: ['🍋', '食べ', 'づわり']
+        },
+        {
+          id: 'smell',
+          icon: '💨',
+          name: 'においつわり',
+          description: 'においがつらい・気持ち悪くなる',
+          labelWide: ['💨', 'においつわり'],
+          labelNarrow: ['💨', 'におい', 'つわり']
+        },
+        {
+          id: 'sleep',
+          icon: '💤',
+          name: '眠りつわり',
+          description: '動きたくない怠さ・強烈な眠気',
+          labelWide: ['💤', '眠りつわり'],
+          labelNarrow: ['💤', '眠りつわり']
+        },
+        {
+          id: 'saliva',
+          icon: '🫧',
+          name: 'よだれつわり',
+          description: 'のどのつかえ・唾液が止まらない',
+          labelWide: ['🫧', 'よだれつわり'],
+          labelNarrow: ['🫧', 'よだれ', 'つわり']
+        },
+        {
+          id: 'minor',
+          icon: '💫',
+          name: 'マイナーつわり',
+          description: '頭痛・めまい・寒気・肌荒れなどの不調',
+          labelWide: ['💫', 'マイナーつわり'],
+          labelNarrow: ['💫', 'マイナー', 'つわり'],
+          hasMemo: true
+        }
+      ];
+
+      const STATUS_LEVELS = [
+        {
+          minTotal: 45,
+          minMax: 10,
+          levelText: '息してるだけ',
+          bg: '#FFE4E6',
+          border: '#FB7185',
+          text: '#881337',
+          advice: 'どうしていいかわからない、助けてほしいと唸るつらさです。この状態でなにか活動できる人なんていません。次の瞬間が今より少しでも楽になるように願います。'
+        },
+        {
+          minTotal: 39,
+          minMax: 9,
+          levelText: '絶望',
+          bg: '#FFE4E6',
+          border: '#FDA4AF',
+          text: '#881337',
+          advice: 'すべての瞬間がつらいです。どんな体調不良とも比較できない、休むことすら難しいつらさです。少しでも早くおさまるように、自分の体調のことだけ考えたいです。'
+        },
+        {
+          minTotal: 33,
+          minMax: 7,
+          levelText: '限界',
+          bg: '#FFF1F2',
+          border: '#FECDD3',
+          text: '#9F1239',
+          advice: '楽な姿勢などありません。ただただ、しんどいです。早くひどい波がおさまるように、とにかく休みます。'
+        },
+        {
+          minTotal: 27,
+          minMax: 6,
+          levelText: '無理',
+          bg: '#FFEDD5',
+          border: '#FDBA74',
+          text: '#7C2D12',
+          advice: '日常生活すべてがつらいです。動けていることが奇跡です。とにかく楽な姿勢で休みたいです。'
+        },
+        {
+          minTotal: 20,
+          minMax: 5,
+          levelText: 'つらい',
+          bg: '#FEF3C7',
+          border: '#FCD34D',
+          text: '#78350F',
+          advice: '相当具合が悪いです。活動は最低限のタスクのみとして、なるべく楽な姿勢で休みます。'
+        },
+        {
+          minTotal: 12,
+          minMax: 4,
+          levelText: 'しんどい',
+          bg: '#FFFBEB',
+          border: '#FDE68A',
+          text: '#78350F',
+          advice: '不調です。活動ペースを落とし、可能な限りタスクを手放したいです。'
+        },
+        {
+          minTotal: 7,
+          minMax: 3,
+          levelText: '怪しい',
+          bg: '#F0FDFA',
+          border: '#99F6E4',
+          text: '#115E59',
+          advice: '活動可能ですが、いつ崩れるか分からない不安定な状態です。活動は最低限として、慎重に過ごしたいです。'
+        },
+        {
+          minTotal: 0,
+          minMax: 0,
+          levelText: '穏やか',
+          bg: '#ECFDF5',
+          border: '#A7F3D0',
+          text: '#065F46',
+          advice: '今は波がおちつき、穏やかです。無理せずリラックスして過ごしたいです。'
+        }
+      ];
+
+      const STORAGE_KEY = 'tsuwari_radar_saved_v1';
+      const DEFAULT_SCORE = 5;
+      const MAX_MEMO_LENGTH = 100;
+
+      function createInitialValues(score = DEFAULT_SCORE) {
+        const values = {};
+        SYMPTOMS.forEach(s => {
+          values[s.id] = score;
+        });
+        return values;
+      }
+
+      const state = {
+        values: createInitialValues(),
+        minorSymptomMemo: '',
+        savedRecord: null,
+        compareEnabled: false
+      };
+
+      // メイン画面チャートの現在ジオメトリ（ホバー／タッチ判定用）
+      let lastChartGeometry = {
+        width: 0,
+        currentPoints: []
+      };
+
+      let toastTimer = null;
+      let copyResetTimer = null;
+      let chartResizeObserver = null;
+
+      // =========================================================
+      // 2. ユーティリティ関数
+      // =========================================================
+      function clampScore(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return 0;
+        return Math.max(0, Math.min(10, Math.trunc(n)));
+      }
+
+      function isValidValuesObject(obj) {
+        if (!obj || typeof obj !== 'object') return false;
+        return SYMPTOMS.every(s => {
+          const v = obj[s.id];
+          return Number.isFinite(v) && v >= 0 && v <= 10;
+        });
+      }
+
+      function pad2(num) {
+        return String(num).padStart(2, '0');
+      }
+
+      function formatTodayDate(dateObj = new Date()) {
+        return `${dateObj.getFullYear()}/${pad2(dateObj.getMonth() + 1)}/${pad2(dateObj.getDate())}`;
+      }
+
+      function formatDateTime(dateObj) {
+        return `${formatTodayDate(dateObj)} ${pad2(dateObj.getHours())}:${pad2(dateObj.getMinutes())}`;
+      }
+
+      function getTotalScore(valuesObj) {
+        return SYMPTOMS.reduce((sum, s) => sum + clampScore(valuesObj[s.id]), 0);
+      }
+
+      function getMaxScore(valuesObj) {
+        return Math.max(...SYMPTOMS.map(s => clampScore(valuesObj[s.id])));
+      }
+
+      function setModalVisible(modalId, isVisible) {
+        const modal = document.getElementById(modalId);
+        if (modal) modal.classList.toggle('hidden', !isVisible);
+      }
+
+      function createEl(tag, className, textContent) {
+        const el = document.createElement(tag);
+        if (className) el.className = className;
+        if (textContent !== undefined) el.textContent = textContent;
+        return el;
+      }
+
+      // =========================================================
+      // 3. localStorage 保存・読込・消去（Cookie不使用）
+      // =========================================================
+      function loadSavedRecordFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && isValidValuesObject(parsed.values)) {
+            const normalizedValues = {};
+            SYMPTOMS.forEach(s => {
+              normalizedValues[s.id] = clampScore(parsed.values[s.id]);
+            });
+            return {
+              values: normalizedValues,
+              minorSymptomMemo: typeof parsed.minorSymptomMemo === 'string'
+                ? parsed.minorSymptomMemo.slice(0, MAX_MEMO_LENGTH)
+                : '',
+              savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : formatDateTime(new Date())
+            };
+          }
+          return null;
+        } catch {
+          return null;
+        }
+      }
+
+      function saveCurrentRecord() {
+        const memoEl = document.getElementById('minor-symptom-memo');
+        const currentMemo = (memoEl ? memoEl.value : state.minorSymptomMemo)
+          .trim()
+          .slice(0, MAX_MEMO_LENGTH);
+        state.minorSymptomMemo = currentMemo;
+
+        const payload = {
+          values: { ...state.values },
+          minorSymptomMemo: currentMemo,
+          savedAt: formatDateTime(new Date())
+        };
+
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          state.savedRecord = payload;
+          state.compareEnabled = true;
+
+          const checkbox = document.getElementById('compare-toggle-checkbox');
+          if (checkbox) checkbox.checked = true;
+
+          updateAllViews();
+          showToast('💾', '保存しました（次回開いたときに自動で表示されます）');
+        } catch {
+          showToast('⚠️', 'この環境では記録を保存できませんでした');
+        }
+      }
+
+      function executeDeleteSavedRecord() {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch {
+          // ストレージ利用不可環境ではメモリ上の状態のみ破棄
+        }
+        state.savedRecord = null;
+        state.compareEnabled = false;
+        setModalVisible('delete-confirm-modal', false);
+        updateAllViews();
+        showToast('🗑️', '保存記録を消去しました');
+      }
+
+      function handleCompareToggle(isChecked) {
+        state.compareEnabled = Boolean(isChecked);
+        const evalResult = evaluateStatus(state.values);
+        updateComparisonViews(evalResult.total);
+        drawMainRadarChart();
+      }
+
+      // =========================================================
+      // 4. 入力カード生成＆コントロール同期
+      // =========================================================
+      function renderSymptomCards() {
+        const container = document.getElementById('symptom-cards-container');
+        if (!container) return;
+
+        const fragment = document.createDocumentFragment();
+
+        SYMPTOMS.forEach(sym => {
+          const card = createEl('div', 'symptom-card');
+
+          const head = createEl('div', 'symptom-head');
+          head.appendChild(createEl('span', 'symptom-icon', sym.icon));
+          head.appendChild(createEl('span', 'symptom-name', sym.name));
+          card.appendChild(head);
+
+          card.appendChild(createEl('p', 'symptom-desc', sym.description));
+
+          const controls = createEl('div', 'symptom-controls');
+
+          const stepper = createEl('div', 'stepper-group');
+          const minusBtn = createEl('button', 'step-btn', '−');
+          minusBtn.type = 'button';
+          minusBtn.setAttribute('aria-label', `${sym.name}を1減らす`);
+          minusBtn.addEventListener('click', () => stepSymptom(sym.id, -1));
+
+          const numInput = createEl('input', 'score-number-input');
+          numInput.type = 'number';
+          numInput.id = `input-${sym.id}`;
+          numInput.min = '0';
+          numInput.max = '10';
+          numInput.step = '1';
+          numInput.value = String(state.values[sym.id]);
+          numInput.setAttribute('inputmode', 'numeric');
+          numInput.setAttribute('aria-label', `${sym.name}のレベル`);
+          numInput.addEventListener('input', () => handleNumberInput(sym.id, numInput));
+          numInput.addEventListener('blur', () => finalizeNumberInput(sym.id, numInput));
+
+          const plusBtn = createEl('button', 'step-btn', '＋');
+          plusBtn.type = 'button';
+          plusBtn.setAttribute('aria-label', `${sym.name}を1増やす`);
+          plusBtn.addEventListener('click', () => stepSymptom(sym.id, 1));
+
+          stepper.append(minusBtn, numInput, plusBtn);
+
+          const sliderGroup = createEl('div', 'slider-group');
+          sliderGroup.appendChild(createEl('span', 'slider-scale-label slider-scale-min', '0'));
+
+          const slider = createEl('input');
+          slider.type = 'range';
+          slider.id = `range-${sym.id}`;
+          slider.min = '0';
+          slider.max = '10';
+          slider.step = '1';
+          slider.value = String(state.values[sym.id]);
+          slider.setAttribute('aria-label', `${sym.name}のスライダー`);
+          slider.addEventListener('input', () => handleSliderInput(sym.id, slider.value));
+
+          sliderGroup.appendChild(slider);
+          sliderGroup.appendChild(createEl('span', 'slider-scale-label slider-scale-max', '10'));
+
+          controls.append(stepper, sliderGroup);
+          card.appendChild(controls);
+
+          if (sym.hasMemo) {
+            const memoBlock = createEl('div', 'memo-block');
+            const memoLabel = createEl('label', 'memo-label', '症状メモ（自由入力・任意）');
+            memoLabel.setAttribute('for', 'minor-symptom-memo');
+
+            const memoInput = createEl('input', 'memo-input');
+            memoInput.type = 'text';
+            memoInput.id = 'minor-symptom-memo';
+            memoInput.maxLength = MAX_MEMO_LENGTH;
+            memoInput.placeholder = '例：頭痛、めまい、寒気、動悸、味覚の変化など';
+            memoInput.addEventListener('input', () => handleMinorMemoInput(memoInput.value));
+
+            memoBlock.append(memoLabel, memoInput);
+            card.appendChild(memoBlock);
+          }
+
+          fragment.appendChild(card);
+        });
+
+        container.appendChild(fragment);
+      }
+
+      function updateSliderVisual(id, value) {
+        const slider = document.getElementById(`range-${id}`);
+        if (!slider) return;
+        slider.value = value;
+        const pct = value * 10;
+        slider.style.background = `linear-gradient(to right, ${THEME.coral} 0%, ${THEME.coral} ${pct}%, ${THEME.softborder} ${pct}%, ${THEME.softborder} 100%)`;
+      }
+
+      function syncInputsFromState() {
+        SYMPTOMS.forEach(s => {
+          const val = state.values[s.id];
+          const numInput = document.getElementById(`input-${s.id}`);
+          if (numInput) numInput.value = val;
+          updateSliderVisual(s.id, val);
+        });
+        const memoInput = document.getElementById('minor-symptom-memo');
+        if (memoInput) memoInput.value = state.minorSymptomMemo;
+      }
+
+      function applySymptomValue(id, clampedValue, syncNumField = true) {
+        state.values[id] = clampedValue;
+        if (syncNumField) {
+          const numInput = document.getElementById(`input-${id}`);
+          if (numInput) numInput.value = clampedValue;
+        }
+        updateSliderVisual(id, clampedValue);
+        updateAllViews();
+      }
+
+      function handleNumberInput(id, inputEl) {
+        const rawValue = inputEl.value;
+        if (rawValue === '') return;
+        const parsed = Number(rawValue);
+        if (!Number.isFinite(parsed)) return;
+        const clamped = clampScore(parsed);
+        if (rawValue !== String(clamped)) {
+          inputEl.value = clamped;
+        }
+        applySymptomValue(id, clamped, false);
+      }
+
+      function finalizeNumberInput(id, inputEl) {
+        const clamped = clampScore(inputEl.value);
+        inputEl.value = clamped;
+        applySymptomValue(id, clamped, false);
+      }
+
+      function stepSymptom(id, delta) {
+        applySymptomValue(id, clampScore(state.values[id] + delta), true);
+      }
+
+      function handleSliderInput(id, rawValue) {
+        applySymptomValue(id, clampScore(rawValue), true);
+      }
+
+      function handleMinorMemoInput(rawValue) {
+        state.minorSymptomMemo = rawValue.slice(0, MAX_MEMO_LENGTH);
+        const evalResult = evaluateStatus(state.values);
+        document.getElementById('partner-share-textarea').value = generatePartnerMessage(evalResult);
+      }
+
+      function resetAllValues() {
+        state.values = createInitialValues(0);
+        state.minorSymptomMemo = '';
+        syncInputsFromState();
+        updateAllViews();
+        showToast('✨', '画面の数値とメモをリセットしました');
+      }
+
+      // =========================================================
+      // 5. 8段階判定ロジック（案B-2：重い順に判定）
+      // =========================================================
+      function evaluateStatus(valuesObj) {
+        const total = getTotalScore(valuesObj);
+        const maxVal = getMaxScore(valuesObj);
+        const level = STATUS_LEVELS.find(
+          item => total >= item.minTotal || maxVal >= item.minMax
+        ) || STATUS_LEVELS[STATUS_LEVELS.length - 1];
+        return { total, maxVal, ...level };
+      }
+
+      // =========================================================
+      // 6. 共通レーダーチャート描画ヘルパー（ネイティブCanvas 2D）
+      // =========================================================
+      function getRadarVertex(cx, cy, radius, index, sides) {
+        const angle = -Math.PI / 2 + (index * 2 * Math.PI) / sides;
+        return {
+          x: cx + Math.cos(angle) * radius,
+          y: cy + Math.sin(angle) * radius
+        };
+      }
+
+      function drawPolygon(ctx, cx, cy, radius, sides) {
+        ctx.beginPath();
+        for (let i = 0; i < sides; i++) {
+          const pt = getRadarVertex(cx, cy, radius, i, sides);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.closePath();
+      }
+
+      function drawRadarGrid(ctx, cx, cy, maxR, sides, options) {
+        // 0〜10の5段階の六角形グリッド（2, 4, 6, 8, 10）
+        for (let step = 2; step <= 10; step += 2) {
+          drawPolygon(ctx, cx, cy, (maxR * step) / 10, sides);
+          ctx.strokeStyle = THEME.gridLine;
+          ctx.lineWidth = step === 10 ? options.outerLineWidth : options.innerLineWidth;
+          ctx.stroke();
+        }
+
+        // 6本の放射軸
+        for (let i = 0; i < sides; i++) {
+          const outerPt = getRadarVertex(cx, cy, maxR, i, sides);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(outerPt.x, outerPt.y);
+          ctx.strokeStyle = THEME.gridLine;
+          ctx.lineWidth = options.innerLineWidth;
+          ctx.stroke();
+        }
+
+        // 上軸に沿った目盛り数字（2, 4, 6, 8, 10）
+        ctx.fillStyle = options.tickColor;
+        ctx.font = options.tickFont;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let step = 2; step <= 10; step += 2) {
+          const r = (maxR * step) / 10;
+          ctx.fillText(String(step), cx, cy - r - options.tickOffsetY);
+        }
+      }
+
+      function drawRadarDataset(ctx, valuesObj, cx, cy, maxR, sides, style) {
+        const points = SYMPTOMS.map((s, i) => {
+          const val = clampScore(valuesObj[s.id]);
+          const r = (maxR * val) / 10;
+          return getRadarVertex(cx, cy, r, i, sides);
+        });
+
+        ctx.beginPath();
+        points.forEach((pt, i) => {
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = style.fill;
+        ctx.fill();
+
+        ctx.save();
+        if (style.dash) ctx.setLineDash(style.dash);
+        if (style.lineJoin) ctx.lineJoin = style.lineJoin;
+        ctx.strokeStyle = style.stroke;
+        ctx.lineWidth = style.lineWidth;
+        ctx.stroke();
+        ctx.restore();
+
+        if (style.dot) {
+          points.forEach(pt => {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, style.dot.radius, 0, Math.PI * 2);
+            ctx.fillStyle = style.dot.fill;
+            ctx.fill();
+            ctx.lineWidth = style.dot.lineWidth;
+            ctx.strokeStyle = style.dot.stroke;
+            ctx.stroke();
+          });
+        }
+
+        return points;
+      }
+
+      // メイン画面ネイティブCanvas 2D レーダーチャート描画
+      function drawMainRadarChart() {
+        const canvas = document.getElementById('radarChartCanvas');
+        const wrap = document.getElementById('radar-chart-wrap');
+        if (!canvas || !wrap) return;
+
+        const rect = wrap.getBoundingClientRect();
+        const fallbackWidth = Math.max(280, Math.min(window.innerWidth - 32, 560));
+        const cssWidth = rect.width > 0 ? rect.width : fallbackWidth;
+        const cssHeight = rect.height > 0 ? rect.height : cssWidth;
+
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        const pixelW = Math.round(cssWidth * dpr);
+        const pixelH = Math.round(cssHeight * dpr);
+
+        if (canvas.width !== pixelW || canvas.height !== pixelH) {
+          canvas.width = pixelW;
+          canvas.height = pixelH;
+        }
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+        const sides = SYMPTOMS.length;
+        const isNarrow = cssWidth < 440;
+        const emojiSize = isNarrow ? (cssWidth < 340 ? 15 : 17) : 20;
+        const textSize = isNarrow ? (cssWidth < 340 ? 11 : 12) : 13;
+        const lineGap = Math.round(textSize * 1.28);
+
+        // 各頂点ラベルの幅・高さを計測して見切れゼロの最大半径を算出
+        const labelSpecs = SYMPTOMS.map(sym => {
+          const lines = isNarrow ? sym.labelNarrow : sym.labelWide;
+          const iconLine = lines[0];
+          const textLines = lines.slice(1);
+
+          ctx.font = `700 ${textSize}px ${FONT_MARU}`;
+          const maxTextW = textLines.reduce((acc, ln) => Math.max(acc, ctx.measureText(ln).width), 0);
+          ctx.font = `700 ${emojiSize}px ${FONT_EMOJI}`;
+          const iconW = ctx.measureText(iconLine).width;
+
+          const boxW = Math.max(maxTextW, iconW) + 6;
+          const boxH = emojiSize + textLines.length * lineGap + 4;
+          return { iconLine, textLines, boxW, boxH };
+        });
+
+        const cx = cssWidth / 2;
+        const cy = cssHeight / 2;
+        const sidePad = Math.max(
+          labelSpecs[1].boxW,
+          labelSpecs[2].boxW,
+          labelSpecs[4].boxW,
+          labelSpecs[5].boxW
+        ) + 12;
+        const topBottomPad = Math.max(labelSpecs[0].boxH, labelSpecs[3].boxH) + 12;
+
+        const maxRByWidth = (cssWidth / 2 - sidePad) / Math.cos(Math.PI / 6);
+        const maxRByHeight = cssHeight / 2 - topBottomPad;
+        const maxR = Math.max(60, Math.min(maxRByWidth, maxRByHeight));
+
+        drawRadarGrid(ctx, cx, cy, maxR, sides, {
+          outerLineWidth: 2,
+          innerLineWidth: 1.5,
+          tickColor: THEME.warmbrownLight,
+          tickFont: `700 ${isNarrow ? 9 : 10}px ${FONT_MARU}`,
+          tickOffsetY: 1
+        });
+
+        // 前回の保存記録（比較オン時のみ）
+        if (state.savedRecord && state.compareEnabled) {
+          drawRadarDataset(ctx, state.savedRecord.values, cx, cy, maxR, sides, {
+            fill: THEME.lavenderFillChart,
+            stroke: THEME.lavender,
+            lineWidth: 2.5,
+            dash: [6, 4],
+            lineJoin: 'round',
+            dot: { radius: 4, fill: THEME.lavenderDark, lineWidth: 1.5, stroke: THEME.white }
+          });
+        }
+
+        // 今回のデータ
+        const currentPoints = drawRadarDataset(ctx, state.values, cx, cy, maxR, sides, {
+          fill: THEME.coralFillChart,
+          stroke: THEME.coral,
+          lineWidth: 3,
+          lineJoin: 'round',
+          dot: { radius: 5, fill: THEME.coralDark, lineWidth: 2, stroke: THEME.white }
+        });
+
+        // 項目ラベル描画（見切れ防止のクランプ付き）
+        ctx.fillStyle = THEME.warmbrown;
+        SYMPTOMS.forEach((sym, i) => {
+          const spec = labelSpecs[i];
+          const vertex = getRadarVertex(cx, cy, maxR, i, sides);
+          let lx = vertex.x;
+          let ly = vertex.y;
+          const gap = 8;
+
+          if (i === 0) {
+            ly = vertex.y - spec.boxH / 2 - gap;
+          } else if (i === 3) {
+            ly = vertex.y + spec.boxH / 2 + gap;
+          } else if (i === 1 || i === 2) {
+            lx = vertex.x + spec.boxW / 2 + gap;
+          } else {
+            lx = vertex.x - spec.boxW / 2 - gap;
+          }
+
+          // キャンバス内に収まるよう安全クランプ
+          lx = Math.max(spec.boxW / 2 + 2, Math.min(cssWidth - spec.boxW / 2 - 2, lx));
+          ly = Math.max(spec.boxH / 2 + 2, Math.min(cssHeight - spec.boxH / 2 - 2, ly));
+
+          const topY = ly - spec.boxH / 2;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          ctx.font = `700 ${emojiSize}px ${FONT_EMOJI}`;
+          ctx.fillText(spec.iconLine, lx, topY + emojiSize / 2 + 1);
+
+          ctx.font = `700 ${textSize}px ${FONT_MARU}`;
+          spec.textLines.forEach((ln, idx) => {
+            const ty = topY + emojiSize + 2 + lineGap * idx + lineGap / 2;
+            ctx.fillText(ln, lx, ty);
+          });
+        });
+
+        lastChartGeometry = {
+          width: cssWidth,
+          currentPoints
+        };
+      }
+
+      // ツールチップ表示／非表示（マウスホバー＆タッチ）
+      function hideChartTooltip() {
+        const tooltip = document.getElementById('chart-tooltip');
+        if (tooltip) tooltip.classList.add('hidden');
+      }
+
+      function handleChartPointer(clientX, clientY) {
+        const canvas = document.getElementById('radarChartCanvas');
+        const tooltip = document.getElementById('chart-tooltip');
+        if (!canvas || !tooltip || !lastChartGeometry.currentPoints.length) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const px = clientX - rect.left;
+        const py = clientY - rect.top;
+
+        let nearestIdx = -1;
+        let nearestDist = 40; // 反応距離（px）
+
+        lastChartGeometry.currentPoints.forEach((pt, idx) => {
+          const dist = Math.hypot(px - pt.x, py - pt.y);
+          if (dist < nearestDist) {
+            nearestDist = dist;
+            nearestIdx = idx;
+          }
+        });
+
+        if (nearestIdx === -1) {
+          hideChartTooltip();
+          return;
+        }
+
+        const sym = SYMPTOMS[nearestIdx];
+        const pt = lastChartGeometry.currentPoints[nearestIdx];
+        const titleEl = document.getElementById('chart-tooltip-title');
+        const currentEl = document.getElementById('chart-tooltip-current');
+        const savedEl = document.getElementById('chart-tooltip-saved');
+
+        titleEl.textContent = `${sym.icon} ${sym.name}`;
+        currentEl.textContent = `今回: ${clampScore(state.values[sym.id])} / 10`;
+
+        if (state.savedRecord && state.compareEnabled) {
+          savedEl.textContent = `前回の保存記録: ${clampScore(state.savedRecord.values[sym.id])} / 10`;
+          savedEl.classList.remove('hidden');
+        } else {
+          savedEl.classList.add('hidden');
+        }
+
+        const clampedX = Math.max(72, Math.min(lastChartGeometry.width - 72, pt.x));
+        const clampedY = Math.max(60, pt.y);
+        tooltip.style.left = `${clampedX}px`;
+        tooltip.style.top = `${clampedY}px`;
+        tooltip.classList.remove('hidden');
+      }
+
+      // =========================================================
+      // 7. パートナー共有メッセージ生成＆コピー
+      // =========================================================
+      function generatePartnerMessage(evalResult) {
+        const today = formatTodayDate();
+        const memoTrimmed = state.minorSymptomMemo.trim();
+        const lines = SYMPTOMS.map(s => {
+          const baseLine = `${s.icon} ${s.name}：${state.values[s.id]}/10`;
+          if (s.id === 'minor' && memoTrimmed.length > 0) {
+            return `${baseLine}（${memoTrimmed}）`;
+          }
+          return baseLine;
+        }).join('\n');
+
+        return `【つわりレーダー】${today}
+判定：${evalResult.levelText}
+
+${lines}
+
+今日はこのくらいの調子です。無理せず休ませてもらえるとうれしいです。いつもありがとう🙏`;
+      }
+
+      function fallbackCopyText(text) {
+        const textarea = document.getElementById('partner-share-textarea');
+        if (!textarea) return false;
+        textarea.focus();
+        textarea.select();
+        textarea.setSelectionRange(0, text.length);
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch {
+          ok = false;
+        }
+        if (window.getSelection) {
+          window.getSelection().removeAllRanges();
+        }
+        return ok;
+      }
+
+      function copyPartnerMessage() {
+        const textarea = document.getElementById('partner-share-textarea');
+        const text = textarea ? textarea.value : '';
+        const btnIcon = document.getElementById('copy-btn-icon');
+        const btnLabel = document.getElementById('copy-btn-label');
+
+        const handleSuccess = () => {
+          btnIcon.textContent = '✅';
+          btnLabel.textContent = 'コピーしました！';
+          showToast('📋', 'メッセージをコピーしました');
+          if (copyResetTimer) clearTimeout(copyResetTimer);
+          copyResetTimer = setTimeout(() => {
+            btnIcon.textContent = '📋';
+            btnLabel.textContent = 'メッセージをコピー';
+          }, 2000);
+        };
+
+        const runFallback = () => {
+          if (fallbackCopyText(text)) {
+            handleSuccess();
+          } else {
+            showToast('⚠️', 'コピーに失敗しました。長押し等で選択してコピーしてください');
+          }
+        };
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(handleSuccess).catch(runFallback);
+        } else {
+          runFallback();
+        }
+      }
+
+      // =========================================================
+      // 8. 画面全体の一括更新
+      // =========================================================
+      function updateComparisonViews(currentTotal) {
+        const hasSaved = Boolean(state.savedRecord);
+        const showComparison = hasSaved && state.compareEnabled;
+
+        const savedStatusBar = document.getElementById('saved-status-bar');
+        const savedStatusText = document.getElementById('saved-status-text');
+        const compareWrapper = document.getElementById('compare-toggle-wrapper');
+        const diffBadgeWrap = document.getElementById('score-diff-badge-wrap');
+        const diffBadge = document.getElementById('score-diff-badge');
+
+        if (hasSaved) {
+          savedStatusText.textContent = `最終保存：${state.savedRecord.savedAt}`;
+        }
+        savedStatusBar.classList.toggle('hidden', !hasSaved);
+        compareWrapper.classList.toggle('hidden', !hasSaved);
+
+        if (showComparison) {
+          const savedTotal = getTotalScore(state.savedRecord.values);
+          const diff = currentTotal - savedTotal;
+          const diffStr = diff > 0 ? `+${diff}点` : diff === 0 ? '±0点' : `${diff}点`;
+          diffBadge.textContent = `保存比 ${diffStr}`;
+        }
+        diffBadgeWrap.classList.toggle('hidden', !showComparison);
+      }
+
+      function updateAllViews() {
+        const evalResult = evaluateStatus(state.values);
+
+        const badgeEl = document.getElementById('status-level-badge');
+        badgeEl.textContent = evalResult.levelText;
+        badgeEl.style.backgroundColor = evalResult.bg;
+        badgeEl.style.borderColor = evalResult.border;
+        badgeEl.style.color = evalResult.text;
+
+        document.getElementById('status-advice-text').textContent = evalResult.advice;
+
+        updateComparisonViews(evalResult.total);
+
+        document.getElementById('partner-share-textarea').value = generatePartnerMessage(evalResult);
+
+        drawMainRadarChart();
+      }
+
+      // =========================================================
+      // 9. トースト通知
+      // =========================================================
+      function showToast(icon, text) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-icon').textContent = icon;
+        document.getElementById('toast-text').textContent = text;
+        toast.classList.remove('toast-hidden');
+        toast.classList.add('toast-visible');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('toast-visible');
+          toast.classList.add('toast-hidden');
+        }, 2800);
+      }
+
+      // =========================================================
+      // 10. スクリーンショット用カルテ画像生成
+      // =========================================================
+      function drawRoundedRect(ctx, x, y, width, height, radius) {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      function generateScreenshotCardDataURL() {
+        const evalResult = evaluateStatus(state.values);
+        const W = 900;
+        const H = 1060;
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = W;
+        offCanvas.height = H;
+        const ctx = offCanvas.getContext('2d');
+
+        ctx.fillStyle = THEME.cream;
+        ctx.fillRect(0, 0, W, H);
+
+        drawRoundedRect(ctx, 24, 24, W - 48, H - 48, 36);
+        ctx.fillStyle = THEME.white;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = THEME.softborder;
+        ctx.stroke();
+
+        // タイトル＆日付
+        ctx.fillStyle = THEME.warmbrownDark;
+        ctx.font = `bold 42px ${FONT_MARU}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('つわりレーダー', 64, 92);
+
+        ctx.fillStyle = THEME.warmbrownLight;
+        ctx.font = `bold 26px ${FONT_MARU}`;
+        ctx.textAlign = 'right';
+        ctx.fillText(formatTodayDate(), W - 64, 92);
+
+        // 判定レベルバッジのみ（二つ名・解説・点数・メモなし）
+        const badgeW = W - 128;
+        const badgeH = 82;
+        const badgeX = 64;
+        const badgeY = 148;
+        drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 41);
+        ctx.fillStyle = evalResult.bg;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = evalResult.border;
+        ctx.stroke();
+
+        ctx.fillStyle = evalResult.text;
+        ctx.font = `bold 38px ${FONT_MARU}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(evalResult.levelText, W / 2, badgeY + badgeH / 2 + 1);
+
+        // 大きく最大化した6角形レーダーチャート
+        const cx = W / 2;
+        const cy = 620;
+        const maxR = 285;
+        const sides = SYMPTOMS.length;
+
+        drawRadarGrid(ctx, cx, cy, maxR, sides, {
+          outerLineWidth: 2.5,
+          innerLineWidth: 2,
+          tickColor: THEME.tickMuted,
+          tickFont: `bold 20px ${FONT_MARU}`,
+          tickOffsetY: 2
+        });
+
+        if (state.savedRecord && state.compareEnabled) {
+          drawRadarDataset(ctx, state.savedRecord.values, cx, cy, maxR, sides, {
+            fill: THEME.lavenderFillCard,
+            stroke: THEME.lavender,
+            lineWidth: 5,
+            dash: [12, 8],
+            lineJoin: 'round'
+          });
+        }
+
+        drawRadarDataset(ctx, state.values, cx, cy, maxR, sides, {
+          fill: THEME.coralFillCard,
+          stroke: THEME.coral,
+          lineWidth: 6,
+          lineJoin: 'round',
+          dot: { radius: 10, fill: THEME.coralDark, lineWidth: 4, stroke: THEME.white }
+        });
+
+        const labelOffsets = [
+          { dx: 0, dy: -56, align: 'center' },
+          { dx: 76, dy: -10, align: 'center' },
+          { dx: 76, dy: 14, align: 'center' },
+          { dx: 0, dy: 56, align: 'center' },
+          { dx: -76, dy: 14, align: 'center' },
+          { dx: -76, dy: -10, align: 'center' }
+        ];
+
+        ctx.fillStyle = THEME.warmbrown;
+        SYMPTOMS.forEach((s, i) => {
+          const vertex = getRadarVertex(cx, cy, maxR, i, sides);
+          const lx = vertex.x + labelOffsets[i].dx;
+          const ly = vertex.y + labelOffsets[i].dy;
+          ctx.textAlign = labelOffsets[i].align;
+          ctx.textBaseline = 'middle';
+
+          ctx.font = `bold 34px ${FONT_EMOJI}`;
+          ctx.fillText(s.icon, lx, ly - 18);
+
+          ctx.font = `bold 26px ${FONT_MARU}`;
+          ctx.fillText(s.name, lx, ly + 18);
+        });
+
+        return offCanvas.toDataURL('image/png');
+      }
+
+      function openScreenshotModal() {
+        const img = document.getElementById('screenshot-card-img');
+        if (img) img.src = generateScreenshotCardDataURL();
+        setModalVisible('screenshot-modal', true);
+      }
+
+      // =========================================================
+      // 11. イベント登録＆起動時初期化
+      // =========================================================
+      function bindEvents() {
+        document.getElementById('reset-all-btn').addEventListener('click', resetAllValues);
+        document.getElementById('save-record-btn').addEventListener('click', saveCurrentRecord);
+        document.getElementById('open-delete-modal-btn').addEventListener('click', () => {
+          setModalVisible('delete-confirm-modal', true);
+        });
+        document.getElementById('cancel-delete-btn').addEventListener('click', () => {
+          setModalVisible('delete-confirm-modal', false);
+        });
+        document.getElementById('confirm-delete-btn').addEventListener('click', executeDeleteSavedRecord);
+
+        const deleteModal = document.getElementById('delete-confirm-modal');
+        deleteModal.addEventListener('click', (e) => {
+          if (e.target === deleteModal) setModalVisible('delete-confirm-modal', false);
+        });
+
+        document.getElementById('compare-toggle-checkbox').addEventListener('change', (e) => {
+          handleCompareToggle(e.target.checked);
+        });
+
+        document.getElementById('open-screenshot-btn').addEventListener('click', openScreenshotModal);
+        document.getElementById('close-screenshot-btn').addEventListener('click', () => {
+          setModalVisible('screenshot-modal', false);
+        });
+
+        const screenshotModal = document.getElementById('screenshot-modal');
+        screenshotModal.addEventListener('click', (e) => {
+          if (e.target === screenshotModal) setModalVisible('screenshot-modal', false);
+        });
+
+        document.getElementById('copy-msg-btn').addEventListener('click', copyPartnerMessage);
+
+        // チャートホバー／タッチでの簡易ツールチップ
+        const canvas = document.getElementById('radarChartCanvas');
+        if (canvas) {
+          canvas.addEventListener('mousemove', (e) => {
+            handleChartPointer(e.clientX, e.clientY);
+          });
+          canvas.addEventListener('mouseleave', hideChartTooltip);
+          canvas.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches.length > 0) {
+              handleChartPointer(e.touches[0].clientX, e.touches[0].clientY);
+            }
+          }, { passive: true });
+          canvas.addEventListener('touchmove', (e) => {
+            if (e.touches && e.touches.length > 0) {
+              handleChartPointer(e.touches[0].clientX, e.touches[0].clientY);
+            }
+          }, { passive: true });
+        }
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            setModalVisible('screenshot-modal', false);
+            setModalVisible('delete-confirm-modal', false);
+          }
+        });
+
+        // コンテナサイズ変化監視（ResizeObserver非対応環境のみresizeを使用）
+        const chartWrap = document.getElementById('radar-chart-wrap');
+        if (chartWrap && typeof ResizeObserver === 'function') {
+          chartResizeObserver = new ResizeObserver(() => {
+            drawMainRadarChart();
+          });
+          chartResizeObserver.observe(chartWrap);
+        } else {
+          let resizeDebounceTimer = null;
+          window.addEventListener('resize', () => {
+            if (resizeDebounceTimer) clearTimeout(resizeDebounceTimer);
+            resizeDebounceTimer = setTimeout(drawMainRadarChart, 100);
+          });
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        const loaded = loadSavedRecordFromStorage();
+        if (loaded) {
+          state.savedRecord = loaded;
+          state.values = { ...loaded.values };
+          state.minorSymptomMemo = loaded.minorSymptomMemo;
+          state.compareEnabled = true;
+        }
+
+        renderSymptomCards();
+        bindEvents();
+        syncInputsFromState();
+        updateAllViews();
+
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => {
+            drawMainRadarChart();
+          }).catch(() => {});
+        }
+      });
+
+      window.addEventListener('load', () => {
+        drawMainRadarChart();
+      });
+    })();
+  </script>
+</body>
+</html>
