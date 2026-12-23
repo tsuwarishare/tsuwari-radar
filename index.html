@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'none'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta name="referrer" content="no-referrer">
   <title>つわりレーダー</title>
 
-  <!-- OGPメタタグ -->
+  <!-- OGP -->
   <meta name="description" content="6種類のつわりの重さを0〜10の数値で可視化し、6角形レーダーチャートやパートナーへの状態共有メッセージを自動作成できるWebアプリです。">
   <meta property="og:title" content="つわりレーダー">
   <meta property="og:description" content="6種類のつわりの重さを0〜10で入力するだけ。6角形チャートとパートナーへの状態共有メッセージを作成できます。">
@@ -14,16 +15,9 @@
   <meta property="og:locale" content="ja_JP">
   <meta property="og:site_name" content="つわりレーダー">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="つわりレーダー">
-  <meta name="twitter:description" content="6種類のつわりの重さを0〜10で入力するだけ。6角形チャートとパートナーへの状態共有メッセージを作成できます。">
 
-  <!-- ファビコン（SVGインライン） -->
+  <!-- ファビコン -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 56,18 56,46 32,60 8,46 8,18' fill='%23FDECEC' stroke='%23E88D8D' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M32 45 C32 45 19 36 19 27 C19 22.5 22.5 19.5 26.5 19.5 C29 19.5 31 21 32 22.8 C33 21 35 19.5 37.5 19.5 C41.5 19.5 45 22.5 45 27 C45 36 32 45 32 45 Z' fill='%23E88D8D'/%3E%3C/svg%3E">
-
-  <!-- Google Fonts（使用ウェイト 400 / 700 のみ） -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
 
   <style>
     :root {
@@ -40,14 +34,23 @@
       --warmbrown-light: #8A756A;
       --warmbrown: #5A463B;
       --warmbrown-dark: #43332B;
-      --font-maru: "Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
-      --font-sans: "M PLUS Rounded 1c", "Zen Maru Gothic", "Hiragino Sans", sans-serif;
+      --footer-muted: #767676;
+      --font-main: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", "Meiryo", sans-serif;
       --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
       --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
     }
 
     *, *::before, *::after {
       box-sizing: border-box;
+    }
+
+    html,
+    body,
+    button,
+    button *,
+    input,
+    #radarChartCanvas {
+      touch-action: manipulation;
     }
 
     body, h1, h2, p {
@@ -59,7 +62,7 @@
       padding-bottom: 2rem;
       background-color: var(--cream);
       color: var(--warmbrown);
-      font-family: var(--font-maru);
+      font-family: var(--font-main);
       line-height: 1.5;
       -webkit-tap-highlight-color: transparent;
     }
@@ -78,6 +81,13 @@
       border: none;
       background: transparent;
       cursor: pointer;
+    }
+
+    button,
+    button * {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
 
     .hidden {
@@ -127,7 +137,7 @@
       line-height: 1.375;
     }
 
-    /* モーダル共通 */
+    /* モーダル */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -213,7 +223,6 @@
       transform: scale(0.95);
     }
 
-    /* スクリーンショット用モーダル */
     .screenshot-modal-overlay {
       padding: 0.5rem;
       background-color: var(--cream);
@@ -259,7 +268,7 @@
       object-fit: contain;
     }
 
-    /* ヘッダー・レイアウト */
+    /* レイアウト */
     .app-header {
       max-width: 72rem;
       margin: 0 auto;
@@ -298,7 +307,7 @@
       box-shadow: var(--shadow-sm);
     }
 
-    /* 左カラム：レベル入力パネル */
+    /* 入力パネル */
     .input-panel {
       padding: 1rem;
     }
@@ -518,7 +527,7 @@
       cursor: pointer;
     }
 
-    /* 症状メモ欄 */
+    /* 症状メモ */
     .memo-block {
       padding-top: 0.5rem;
       border-top: 1px solid rgba(240, 227, 221, 0.8);
@@ -641,7 +650,7 @@
       color: var(--coral-dark);
     }
 
-    /* レーダーチャートカード */
+    /* レーダーチャート */
     .chart-panel {
       padding: 1rem 0.25rem 0.75rem;
       display: flex;
@@ -719,10 +728,8 @@
       width: 100%;
       height: 100%;
       display: block;
-      touch-action: manipulation;
     }
 
-    /* チャートホバー／タッチツールチップ */
     .chart-tooltip {
       position: absolute;
       z-index: 10;
@@ -731,7 +738,6 @@
       border-radius: 0.75rem;
       background-color: var(--warmbrown-dark);
       color: var(--white);
-      font-family: var(--font-sans);
       font-size: 0.75rem;
       line-height: 1.45;
       white-space: nowrap;
@@ -740,7 +746,6 @@
     }
 
     .chart-tooltip-title {
-      font-family: var(--font-maru);
       font-weight: 700;
       margin-bottom: 0.125rem;
     }
@@ -749,41 +754,12 @@
       font-size: 0.75rem;
     }
 
-    /* 判定・スコアカード */
+    /* 判定カード */
     .result-panel {
       padding: 1.25rem;
       display: flex;
       flex-direction: column;
       gap: 1rem;
-    }
-
-    .score-block {
-      border-bottom: 1px solid var(--softborder);
-      padding-bottom: 0.875rem;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .score-value-row {
-      display: flex;
-      justify-content: center;
-      align-items: baseline;
-      gap: 0.375rem;
-    }
-
-    .total-score-text {
-      font-size: 2.25rem;
-      font-weight: 700;
-      line-height: 1;
-      color: var(--coral-dark);
-    }
-
-    .total-score-max {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--warmbrown-light);
     }
 
     .score-diff-wrap {
@@ -869,14 +845,13 @@
       border: 1px solid var(--softborder);
       background-color: var(--cream);
       color: var(--warmbrown-dark);
-      font-family: var(--font-sans);
       font-size: 0.75rem;
       line-height: 1.625;
       resize: none;
       outline: none;
     }
 
-    /* レスポンシブ（sm: 640px〜 / lg: 1024px〜） */
+    /* レスポンシブ */
     @media (min-width: 640px) {
       .toast-inner {
         font-size: 0.875rem;
@@ -926,14 +901,6 @@
         padding: 1.5rem;
       }
 
-      .total-score-text {
-        font-size: 3rem;
-      }
-
-      .total-score-max {
-        font-size: 1.125rem;
-      }
-
       .status-level-badge {
         width: auto;
         font-size: 1.5rem;
@@ -963,7 +930,7 @@
       padding: 0 1rem;
       text-align: center;
       font-size: 0.75rem;
-      color: #767676;
+      color: var(--footer-muted);
     }
   </style>
 </head>
@@ -993,23 +960,21 @@
     </div>
   </div>
 
-  <!-- スクリーンショット用カルテ画像モーダル（完全不透明クリーム色 #FFFDF9） -->
-  <div id="screenshot-modal" class="modal-overlay screenshot-modal-overlay hidden" role="dialog" aria-modal="true" aria-label="スクリーンショット用カルテ画像">
+  <!-- スクリーンショット用画像モーダル -->
+  <div id="screenshot-modal" class="modal-overlay screenshot-modal-overlay hidden" role="dialog" aria-modal="true" aria-label="スクリーンショット用画像">
     <button type="button" id="close-screenshot-btn" class="screenshot-close-btn" aria-label="閉じる">✕</button>
     <div class="screenshot-frame">
       <img id="screenshot-card-img" alt="つわりレーダー" class="screenshot-img">
     </div>
   </div>
 
-  <!-- ヘッダー -->
   <header class="app-header">
     <h1 class="app-title">つわりレーダー</h1>
   </header>
 
-  <!-- メインコンテンツ -->
   <main class="app-main">
 
-    <!-- 左カラム：レベル入力パネル（JSで6項目を安全に動的生成） -->
+    <!-- 左カラム：レベル入力 -->
     <section class="panel-card input-panel">
       <div class="input-panel-header">
         <div class="input-panel-title-row">
@@ -1021,7 +986,6 @@
 
       <div id="symptom-cards-container" class="symptom-list"></div>
 
-      <!-- 保存ボタン＆保存ステータスエリア -->
       <div class="save-area">
         <button type="button" id="save-record-btn" class="btn-primary btn-save">
           <span>💾</span>
@@ -1035,10 +999,9 @@
       </div>
     </section>
 
-    <!-- 右カラム：チャート ＋ 判定・スコア ＋ パートナー共有 -->
+    <!-- 右カラム：チャート・判定・共有 -->
     <div class="right-column">
 
-      <!-- レーダーチャートカード（完全自己完結型ネイティブCanvas 2D） -->
       <section class="panel-card chart-panel">
         <div class="chart-legend">
           <div class="legend-pill-current">
@@ -1063,7 +1026,6 @@
         </div>
       </section>
 
-      <!-- 判定・スコアカード -->
       <section class="panel-card result-panel">
         <div class="status-badge-wrap">
           <div id="status-level-badge" class="status-level-badge"></div>
@@ -1083,7 +1045,6 @@
         </button>
       </section>
 
-      <!-- パートナーへの状態共有カード -->
       <section class="panel-card share-panel">
         <div class="share-header">
           <h2 class="section-title">パートナーへの状態共有</h2>
@@ -1110,7 +1071,7 @@
       'use strict';
 
       // =========================================================
-      // 1. 定数・6項目定義・8段階判定テーブル（案B-2：重い順に判定）
+      // 1. 定数・項目定義・判定テーブル
       // =========================================================
       const THEME = {
         cream: '#FFFDF9',
@@ -1119,20 +1080,19 @@
         gridLine: '#EFE3DE',
         coral: '#E88D8D',
         coralDark: '#D46A6A',
-        coralFillChart: 'rgba(232, 141, 141, 0.30)',
-        coralFillCard: 'rgba(232, 141, 141, 0.32)',
+        coralFill: 'rgba(232, 141, 141, 0.30)',
         lavender: '#9B87C4',
         lavenderDark: '#7560A3',
-        lavenderFillChart: 'rgba(155, 135, 196, 0.12)',
-        lavenderFillCard: 'rgba(155, 135, 196, 0.14)',
+        lavenderFill: 'rgba(155, 135, 196, 0.13)',
         warmbrownLight: '#8A756A',
         warmbrown: '#5A463B',
         warmbrownDark: '#43332B',
-        tickMuted: '#9E8B81'
+        footerMuted: '#767676'
       };
 
-      const FONT_MARU = '"Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif';
-      const FONT_EMOJI = '"Zen Maru Gothic", "M PLUS Rounded 1c", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+      const FONT_MAIN = '"Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", "Meiryo", sans-serif';
+      const FONT_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Hiragino Maru Gothic ProN", sans-serif';
+      const DISCLAIMER_TEXT = '※コミュニケーションツールです。医療目的ではありません。';
 
       const SYMPTOMS = [
         {
@@ -1264,6 +1224,7 @@
       const STORAGE_KEY = 'tsuwari_radar_saved_v1';
       const DEFAULT_SCORE = 5;
       const MAX_MEMO_LENGTH = 100;
+      const MAX_SAVED_AT_LENGTH = 32;
 
       function createInitialValues(score = DEFAULT_SCORE) {
         const values = {};
@@ -1280,15 +1241,17 @@
         compareEnabled: false
       };
 
-      // メイン画面チャートの現在ジオメトリ（ホバー／タッチ判定用）
       let lastChartGeometry = {
         width: 0,
+        height: 0,
         currentPoints: []
       };
 
       let toastTimer = null;
       let copyResetTimer = null;
-      let chartResizeObserver = null;
+      let lastTouchTimestamp = 0;
+      let isChartTouchDragging = false;
+      let hasMovedDuringTouch = false;
 
       // =========================================================
       // 2. ユーティリティ関数
@@ -1340,7 +1303,7 @@
       }
 
       // =========================================================
-      // 3. localStorage 保存・読込・消去（Cookie不使用）
+      // 3. localStorage 保存・読込・消去
       // =========================================================
       function loadSavedRecordFromStorage() {
         try {
@@ -1357,7 +1320,9 @@
               minorSymptomMemo: typeof parsed.minorSymptomMemo === 'string'
                 ? parsed.minorSymptomMemo.slice(0, MAX_MEMO_LENGTH)
                 : '',
-              savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : formatDateTime(new Date())
+              savedAt: typeof parsed.savedAt === 'string'
+                ? parsed.savedAt.slice(0, MAX_SAVED_AT_LENGTH)
+                : formatDateTime(new Date())
             };
           }
           return null;
@@ -1384,9 +1349,6 @@
           state.savedRecord = payload;
           state.compareEnabled = true;
 
-          const checkbox = document.getElementById('compare-toggle-checkbox');
-          if (checkbox) checkbox.checked = true;
-
           updateAllViews();
           showToast('💾', '保存しました（次回開いたときに自動で表示されます）');
         } catch {
@@ -1398,7 +1360,7 @@
         try {
           localStorage.removeItem(STORAGE_KEY);
         } catch {
-          // ストレージ利用不可環境ではメモリ上の状態のみ破棄
+          // ストレージ利用不可時はメモリ上の状態のみ破棄
         }
         state.savedRecord = null;
         state.compareEnabled = false;
@@ -1415,7 +1377,7 @@
       }
 
       // =========================================================
-      // 4. 入力カード生成＆コントロール同期
+      // 4. 入力カード生成・コントロール同期
       // =========================================================
       function renderSymptomCards() {
         const container = document.getElementById('symptom-cards-container');
@@ -1571,7 +1533,7 @@
       }
 
       // =========================================================
-      // 5. 8段階判定ロジック（案B-2：重い順に判定）
+      // 5. 判定ロジック
       // =========================================================
       function evaluateStatus(valuesObj) {
         const total = getTotalScore(valuesObj);
@@ -1583,7 +1545,7 @@
       }
 
       // =========================================================
-      // 6. 共通レーダーチャート描画ヘルパー（ネイティブCanvas 2D）
+      // 6. レーダーチャート描画
       // =========================================================
       function getRadarVertex(cx, cy, radius, index, sides) {
         const angle = -Math.PI / 2 + (index * 2 * Math.PI) / sides;
@@ -1604,7 +1566,6 @@
       }
 
       function drawRadarGrid(ctx, cx, cy, maxR, sides, options) {
-        // 0〜10の5段階の六角形グリッド（2, 4, 6, 8, 10）
         for (let step = 2; step <= 10; step += 2) {
           drawPolygon(ctx, cx, cy, (maxR * step) / 10, sides);
           ctx.strokeStyle = THEME.gridLine;
@@ -1612,7 +1573,6 @@
           ctx.stroke();
         }
 
-        // 6本の放射軸
         for (let i = 0; i < sides; i++) {
           const outerPt = getRadarVertex(cx, cy, maxR, i, sides);
           ctx.beginPath();
@@ -1623,8 +1583,7 @@
           ctx.stroke();
         }
 
-        // 上軸に沿った目盛り数字（2, 4, 6, 8, 10）
-        ctx.fillStyle = options.tickColor;
+        ctx.fillStyle = THEME.warmbrownLight;
         ctx.font = options.tickFont;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1673,7 +1632,71 @@
         return points;
       }
 
-      // メイン画面ネイティブCanvas 2D レーダーチャート描画
+      function measureRadarLabelSpecs(ctx, linesList, emojiSize, textSize, lineGap, padX = 6, padY = 4) {
+        return linesList.map(lines => {
+          const iconLine = lines[0];
+          const textLines = lines.slice(1);
+
+          ctx.font = `700 ${textSize}px ${FONT_MAIN}`;
+          const maxTextW = textLines.reduce((acc, ln) => Math.max(acc, ctx.measureText(ln).width), 0);
+          ctx.font = `700 ${emojiSize}px ${FONT_EMOJI}`;
+          const iconW = ctx.measureText(iconLine).width;
+
+          return {
+            iconLine,
+            textLines,
+            boxW: Math.max(maxTextW, iconW) + padX,
+            boxH: emojiSize + textLines.length * lineGap + padY
+          };
+        });
+      }
+
+      function drawRadarLabels(ctx, labelSpecs, cx, cy, maxR, sides, options) {
+        const {
+          emojiSize,
+          textSize,
+          lineGap,
+          gap,
+          boundsLeft,
+          boundsRight,
+          boundsTop,
+          boundsBottom
+        } = options;
+
+        ctx.fillStyle = THEME.warmbrown;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        labelSpecs.forEach((spec, i) => {
+          const vertex = getRadarVertex(cx, cy, maxR, i, sides);
+          let lx = vertex.x;
+          let ly = vertex.y;
+
+          if (i === 0) {
+            ly = vertex.y - spec.boxH / 2 - gap;
+          } else if (i === 3) {
+            ly = vertex.y + spec.boxH / 2 + gap;
+          } else if (i === 1 || i === 2) {
+            lx = vertex.x + spec.boxW / 2 + gap;
+          } else {
+            lx = vertex.x - spec.boxW / 2 - gap;
+          }
+
+          lx = Math.max(boundsLeft + spec.boxW / 2, Math.min(boundsRight - spec.boxW / 2, lx));
+          ly = Math.max(boundsTop + spec.boxH / 2, Math.min(boundsBottom - spec.boxH / 2, ly));
+
+          const topY = ly - spec.boxH / 2;
+          ctx.font = `700 ${emojiSize}px ${FONT_EMOJI}`;
+          ctx.fillText(spec.iconLine, lx, topY + emojiSize / 2 + 1);
+
+          ctx.font = `700 ${textSize}px ${FONT_MAIN}`;
+          spec.textLines.forEach((ln, idx) => {
+            const ty = topY + emojiSize + 2 + lineGap * idx + lineGap / 2;
+            ctx.fillText(ln, lx, ty);
+          });
+        });
+      }
+
       function drawMainRadarChart() {
         const canvas = document.getElementById('radarChartCanvas');
         const wrap = document.getElementById('radar-chart-wrap');
@@ -1705,21 +1728,8 @@
         const textSize = isNarrow ? (cssWidth < 340 ? 11 : 12) : 13;
         const lineGap = Math.round(textSize * 1.28);
 
-        // 各頂点ラベルの幅・高さを計測して見切れゼロの最大半径を算出
-        const labelSpecs = SYMPTOMS.map(sym => {
-          const lines = isNarrow ? sym.labelNarrow : sym.labelWide;
-          const iconLine = lines[0];
-          const textLines = lines.slice(1);
-
-          ctx.font = `700 ${textSize}px ${FONT_MARU}`;
-          const maxTextW = textLines.reduce((acc, ln) => Math.max(acc, ctx.measureText(ln).width), 0);
-          ctx.font = `700 ${emojiSize}px ${FONT_EMOJI}`;
-          const iconW = ctx.measureText(iconLine).width;
-
-          const boxW = Math.max(maxTextW, iconW) + 6;
-          const boxH = emojiSize + textLines.length * lineGap + 4;
-          return { iconLine, textLines, boxW, boxH };
-        });
+        const linesList = SYMPTOMS.map(sym => (isNarrow ? sym.labelNarrow : sym.labelWide));
+        const labelSpecs = measureRadarLabelSpecs(ctx, linesList, emojiSize, textSize, lineGap);
 
         const cx = cssWidth / 2;
         const cy = cssHeight / 2;
@@ -1738,15 +1748,13 @@
         drawRadarGrid(ctx, cx, cy, maxR, sides, {
           outerLineWidth: 2,
           innerLineWidth: 1.5,
-          tickColor: THEME.warmbrownLight,
-          tickFont: `700 ${isNarrow ? 9 : 10}px ${FONT_MARU}`,
+          tickFont: `700 ${isNarrow ? 9 : 10}px ${FONT_MAIN}`,
           tickOffsetY: 1
         });
 
-        // 前回の保存記録（比較オン時のみ）
         if (state.savedRecord && state.compareEnabled) {
           drawRadarDataset(ctx, state.savedRecord.values, cx, cy, maxR, sides, {
-            fill: THEME.lavenderFillChart,
+            fill: THEME.lavenderFill,
             stroke: THEME.lavender,
             lineWidth: 2.5,
             dash: [6, 4],
@@ -1755,59 +1763,33 @@
           });
         }
 
-        // 今回のデータ
         const currentPoints = drawRadarDataset(ctx, state.values, cx, cy, maxR, sides, {
-          fill: THEME.coralFillChart,
+          fill: THEME.coralFill,
           stroke: THEME.coral,
           lineWidth: 3,
           lineJoin: 'round',
           dot: { radius: 5, fill: THEME.coralDark, lineWidth: 2, stroke: THEME.white }
         });
 
-        // 項目ラベル描画（見切れ防止のクランプ付き）
-        ctx.fillStyle = THEME.warmbrown;
-        SYMPTOMS.forEach((sym, i) => {
-          const spec = labelSpecs[i];
-          const vertex = getRadarVertex(cx, cy, maxR, i, sides);
-          let lx = vertex.x;
-          let ly = vertex.y;
-          const gap = 8;
-
-          if (i === 0) {
-            ly = vertex.y - spec.boxH / 2 - gap;
-          } else if (i === 3) {
-            ly = vertex.y + spec.boxH / 2 + gap;
-          } else if (i === 1 || i === 2) {
-            lx = vertex.x + spec.boxW / 2 + gap;
-          } else {
-            lx = vertex.x - spec.boxW / 2 - gap;
-          }
-
-          // キャンバス内に収まるよう安全クランプ
-          lx = Math.max(spec.boxW / 2 + 2, Math.min(cssWidth - spec.boxW / 2 - 2, lx));
-          ly = Math.max(spec.boxH / 2 + 2, Math.min(cssHeight - spec.boxH / 2 - 2, ly));
-
-          const topY = ly - spec.boxH / 2;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-
-          ctx.font = `700 ${emojiSize}px ${FONT_EMOJI}`;
-          ctx.fillText(spec.iconLine, lx, topY + emojiSize / 2 + 1);
-
-          ctx.font = `700 ${textSize}px ${FONT_MARU}`;
-          spec.textLines.forEach((ln, idx) => {
-            const ty = topY + emojiSize + 2 + lineGap * idx + lineGap / 2;
-            ctx.fillText(ln, lx, ty);
-          });
+        drawRadarLabels(ctx, labelSpecs, cx, cy, maxR, sides, {
+          emojiSize,
+          textSize,
+          lineGap,
+          gap: 8,
+          boundsLeft: 2,
+          boundsRight: cssWidth - 2,
+          boundsTop: 2,
+          boundsBottom: cssHeight - 2
         });
 
         lastChartGeometry = {
           width: cssWidth,
+          height: cssHeight,
           currentPoints
         };
       }
 
-      // ツールチップ表示／非表示（マウスホバー＆タッチ）
+      // ツールチップ表示・非表示
       function hideChartTooltip() {
         const tooltip = document.getElementById('chart-tooltip');
         if (tooltip) tooltip.classList.add('hidden');
@@ -1823,7 +1805,7 @@
         const py = clientY - rect.top;
 
         let nearestIdx = -1;
-        let nearestDist = 40; // 反応距離（px）
+        let nearestDist = 40;
 
         lastChartGeometry.currentPoints.forEach((pt, idx) => {
           const dist = Math.hypot(px - pt.x, py - pt.y);
@@ -1862,7 +1844,7 @@
       }
 
       // =========================================================
-      // 7. パートナー共有メッセージ生成＆コピー
+      // 7. パートナー共有メッセージ生成・コピー
       // =========================================================
       function generatePartnerMessage(evalResult) {
         const today = formatTodayDate();
@@ -1943,11 +1925,15 @@ ${lines}
         const savedStatusBar = document.getElementById('saved-status-bar');
         const savedStatusText = document.getElementById('saved-status-text');
         const compareWrapper = document.getElementById('compare-toggle-wrapper');
+        const checkbox = document.getElementById('compare-toggle-checkbox');
         const diffBadgeWrap = document.getElementById('score-diff-badge-wrap');
         const diffBadge = document.getElementById('score-diff-badge');
 
         if (hasSaved) {
           savedStatusText.textContent = `最終保存：${state.savedRecord.savedAt}`;
+        }
+        if (checkbox) {
+          checkbox.checked = showComparison;
         }
         savedStatusBar.classList.toggle('hidden', !hasSaved);
         compareWrapper.classList.toggle('hidden', !hasSaved);
@@ -1997,7 +1983,7 @@ ${lines}
       }
 
       // =========================================================
-      // 10. スクリーンショット用カルテ画像生成
+      // 10. スクリーンショット用画像生成
       // =========================================================
       function drawRoundedRect(ctx, x, y, width, height, radius) {
         ctx.beginPath();
@@ -2016,7 +2002,7 @@ ${lines}
       function generateScreenshotCardDataURL() {
         const evalResult = evaluateStatus(state.values);
         const W = 900;
-        const H = 1060;
+        const H = 1090;
         const offCanvas = document.createElement('canvas');
         offCanvas.width = W;
         offCanvas.height = H;
@@ -2032,19 +2018,19 @@ ${lines}
         ctx.strokeStyle = THEME.softborder;
         ctx.stroke();
 
-        // タイトル＆日付
+        // タイトル・日付
         ctx.fillStyle = THEME.warmbrownDark;
-        ctx.font = `bold 42px ${FONT_MARU}`;
+        ctx.font = `700 42px ${FONT_MAIN}`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText('つわりレーダー', 64, 92);
 
         ctx.fillStyle = THEME.warmbrownLight;
-        ctx.font = `bold 26px ${FONT_MARU}`;
+        ctx.font = `700 26px ${FONT_MAIN}`;
         ctx.textAlign = 'right';
         ctx.fillText(formatTodayDate(), W - 64, 92);
 
-        // 判定レベルバッジのみ（二つ名・解説・点数・メモなし）
+        // 判定レベルバッジ
         const badgeW = W - 128;
         const badgeH = 82;
         const badgeX = 64;
@@ -2057,28 +2043,27 @@ ${lines}
         ctx.stroke();
 
         ctx.fillStyle = evalResult.text;
-        ctx.font = `bold 38px ${FONT_MARU}`;
+        ctx.font = `700 38px ${FONT_MAIN}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(evalResult.levelText, W / 2, badgeY + badgeH / 2 + 1);
 
-        // 大きく最大化した6角形レーダーチャート
+        // レーダーチャート
         const cx = W / 2;
-        const cy = 620;
-        const maxR = 285;
+        const cy = 615;
+        const maxR = 270;
         const sides = SYMPTOMS.length;
 
         drawRadarGrid(ctx, cx, cy, maxR, sides, {
           outerLineWidth: 2.5,
           innerLineWidth: 2,
-          tickColor: THEME.tickMuted,
-          tickFont: `bold 20px ${FONT_MARU}`,
+          tickFont: `700 20px ${FONT_MAIN}`,
           tickOffsetY: 2
         });
 
         if (state.savedRecord && state.compareEnabled) {
           drawRadarDataset(ctx, state.savedRecord.values, cx, cy, maxR, sides, {
-            fill: THEME.lavenderFillCard,
+            fill: THEME.lavenderFill,
             stroke: THEME.lavender,
             lineWidth: 5,
             dash: [12, 8],
@@ -2087,36 +2072,43 @@ ${lines}
         }
 
         drawRadarDataset(ctx, state.values, cx, cy, maxR, sides, {
-          fill: THEME.coralFillCard,
+          fill: THEME.coralFill,
           stroke: THEME.coral,
           lineWidth: 6,
           lineJoin: 'round',
           dot: { radius: 10, fill: THEME.coralDark, lineWidth: 4, stroke: THEME.white }
         });
 
-        const labelOffsets = [
-          { dx: 0, dy: -56, align: 'center' },
-          { dx: 76, dy: -10, align: 'center' },
-          { dx: 76, dy: 14, align: 'center' },
-          { dx: 0, dy: 56, align: 'center' },
-          { dx: -76, dy: 14, align: 'center' },
-          { dx: -76, dy: -10, align: 'center' }
-        ];
+        const emojiSize = 34;
+        const textSize = 25;
+        const lineGap = 32;
+        const labelSpecs = measureRadarLabelSpecs(
+          ctx,
+          SYMPTOMS.map(s => s.labelNarrow),
+          emojiSize,
+          textSize,
+          lineGap,
+          10,
+          4
+        );
 
-        ctx.fillStyle = THEME.warmbrown;
-        SYMPTOMS.forEach((s, i) => {
-          const vertex = getRadarVertex(cx, cy, maxR, i, sides);
-          const lx = vertex.x + labelOffsets[i].dx;
-          const ly = vertex.y + labelOffsets[i].dy;
-          ctx.textAlign = labelOffsets[i].align;
-          ctx.textBaseline = 'middle';
-
-          ctx.font = `bold 34px ${FONT_EMOJI}`;
-          ctx.fillText(s.icon, lx, ly - 18);
-
-          ctx.font = `bold 26px ${FONT_MARU}`;
-          ctx.fillText(s.name, lx, ly + 18);
+        drawRadarLabels(ctx, labelSpecs, cx, cy, maxR, sides, {
+          emojiSize,
+          textSize,
+          lineGap,
+          gap: 18,
+          boundsLeft: 44,
+          boundsRight: W - 44,
+          boundsTop: 244,
+          boundsBottom: 990
         });
+
+        // 注釈
+        ctx.fillStyle = THEME.footerMuted;
+        ctx.font = `400 20px ${FONT_MAIN}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(DISCLAIMER_TEXT, W / 2, 1024);
 
         return offCanvas.toDataURL('image/png');
       }
@@ -2128,8 +2120,16 @@ ${lines}
       }
 
       // =========================================================
-      // 11. イベント登録＆起動時初期化
+      // 11. イベント登録・初期化
       // =========================================================
+      function bindModalBackdropClose(modalId) {
+        const modal = document.getElementById(modalId);
+        if (!modal) return;
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) setModalVisible(modalId, false);
+        });
+      }
+
       function bindEvents() {
         document.getElementById('reset-all-btn').addEventListener('click', resetAllValues);
         document.getElementById('save-record-btn').addEventListener('click', saveCurrentRecord);
@@ -2141,11 +2141,6 @@ ${lines}
         });
         document.getElementById('confirm-delete-btn').addEventListener('click', executeDeleteSavedRecord);
 
-        const deleteModal = document.getElementById('delete-confirm-modal');
-        deleteModal.addEventListener('click', (e) => {
-          if (e.target === deleteModal) setModalVisible('delete-confirm-modal', false);
-        });
-
         document.getElementById('compare-toggle-checkbox').addEventListener('change', (e) => {
           handleCompareToggle(e.target.checked);
         });
@@ -2155,46 +2150,79 @@ ${lines}
           setModalVisible('screenshot-modal', false);
         });
 
-        const screenshotModal = document.getElementById('screenshot-modal');
-        screenshotModal.addEventListener('click', (e) => {
-          if (e.target === screenshotModal) setModalVisible('screenshot-modal', false);
-        });
+        bindModalBackdropClose('delete-confirm-modal');
+        bindModalBackdropClose('screenshot-modal');
 
         document.getElementById('copy-msg-btn').addEventListener('click', copyPartnerMessage);
 
-        // チャートホバー／タッチでの簡易ツールチップ
+        // チャートツールチップ操作
         const canvas = document.getElementById('radarChartCanvas');
         if (canvas) {
+          const onTouchPoint = (e) => {
+            if (e.touches && e.touches.length > 0) {
+              lastTouchTimestamp = Date.now();
+              handleChartPointer(e.touches[0].clientX, e.touches[0].clientY);
+            }
+          };
+
           canvas.addEventListener('mousemove', (e) => {
+            if (Date.now() - lastTouchTimestamp < 500) return;
             handleChartPointer(e.clientX, e.clientY);
           });
           canvas.addEventListener('mouseleave', hideChartTooltip);
+
           canvas.addEventListener('touchstart', (e) => {
-            if (e.touches && e.touches.length > 0) {
-              handleChartPointer(e.touches[0].clientX, e.touches[0].clientY);
-            }
+            isChartTouchDragging = true;
+            hasMovedDuringTouch = false;
+            onTouchPoint(e);
           }, { passive: true });
           canvas.addEventListener('touchmove', (e) => {
-            if (e.touches && e.touches.length > 0) {
-              handleChartPointer(e.touches[0].clientX, e.touches[0].clientY);
+            hasMovedDuringTouch = true;
+            onTouchPoint(e);
+          }, { passive: true });
+          canvas.addEventListener('touchend', () => {
+            lastTouchTimestamp = Date.now();
+            if (isChartTouchDragging && hasMovedDuringTouch) {
+              hideChartTooltip();
             }
+            isChartTouchDragging = false;
+            hasMovedDuringTouch = false;
+          }, { passive: true });
+          canvas.addEventListener('touchcancel', () => {
+            lastTouchTimestamp = Date.now();
+            isChartTouchDragging = false;
+            hasMovedDuringTouch = false;
+            hideChartTooltip();
           }, { passive: true });
         }
+
+        document.addEventListener('pointerdown', (e) => {
+          if (canvas && !canvas.contains(e.target)) {
+            hideChartTooltip();
+          }
+        }, { passive: true });
 
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             setModalVisible('screenshot-modal', false);
             setModalVisible('delete-confirm-modal', false);
+            hideChartTooltip();
           }
         });
 
-        // コンテナサイズ変化監視（ResizeObserver非対応環境のみresizeを使用）
         const chartWrap = document.getElementById('radar-chart-wrap');
         if (chartWrap && typeof ResizeObserver === 'function') {
-          chartResizeObserver = new ResizeObserver(() => {
+          const observer = new ResizeObserver((entries) => {
+            const entry = entries[0];
+            if (!entry) return;
+            const nextW = Math.round(entry.contentRect.width);
+            const nextH = Math.round(entry.contentRect.height);
+            if (nextW === Math.round(lastChartGeometry.width) && nextH === Math.round(lastChartGeometry.height)) {
+              return;
+            }
             drawMainRadarChart();
           });
-          chartResizeObserver.observe(chartWrap);
+          observer.observe(chartWrap);
         } else {
           let resizeDebounceTimer = null;
           window.addEventListener('resize', () => {
@@ -2217,16 +2245,6 @@ ${lines}
         bindEvents();
         syncInputsFromState();
         updateAllViews();
-
-        if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(() => {
-            drawMainRadarChart();
-          }).catch(() => {});
-        }
-      });
-
-      window.addEventListener('load', () => {
-        drawMainRadarChart();
       });
     })();
   </script>
